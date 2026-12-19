@@ -52,16 +52,16 @@ function recoverX(yBig, signBit) {
 // Edwards point addition (complete formula for a=-1 curves, RFC 8032 §5.1.4)
 function add(P1, P2) {
   const [x1, y1] = P1, [x2, y2] = P2;
-  const d = D;
   const x1y2 = mod(x1 * y2), x2y1 = mod(x2 * y1);
   const y1y2 = mod(y1 * y2), x1x2 = mod(x1 * x2);
-  const dx1x2y1y2 = mod(d * x1x2 % P * y1y2);
-  const k = mod(1n + dx1x2y1y2);
-  if (k === 0n) return null; // hit order-2 point pair — signals small order
-  const invk = inv(k);
-  const x3 = mod((x1y2 + x2y1) * invk);
-  const y3 = mod((y1y2 + x1x2) * inv(1n - dx1x2y1y2)); // a=-1: -a*x1*x2 = +x1*x2
-  return [x3, y3];
+  const dxy = mod(D * x1x2 % P * y1y2);
+  const denX = mod(1n + dxy);   // complete formula: never 0 on Ed25519 (d is a non-square)
+  const denY = mod(1n - dxy);
+  if (denX === 0n || denY === 0n) return null; // defensive; unreachable on this curve
+  // batch inversion: one exp instead of two
+  const invProd = inv(mod(denX * denY));
+  const invX = mod(invProd * denY), invY = mod(invProd * denX);
+  return [mod((x1y2 + x2y1) * invX), mod((y1y2 + x1x2) * invY)]; // a=-1: Y numerator = y1y2 + x1x2
 }
 
 // decode 32-byte little-endian encoding → [x, y] or null
