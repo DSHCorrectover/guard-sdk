@@ -31,6 +31,31 @@ key and the receipt file (`src/receipt.mjs`, `src/index.mjs`, MIT).
 - Anything normative. This is a product test, not standards work; standards
   discussion happens in its own venues.
 
+## The Gauntlet — try to forge a receipt
+
+Beta comes with a standing challenge. Three tiers, same reward for each
+(published erratum credit + your handle in the conformance ledger + a public
+write-up of your find):
+
+1. **Forge.** Produce a receipt that our verifier marks `valid: true` without
+   holding the signer's private key.
+2. **Diverge.** Produce a receipt or key where our verifier and your favorite
+   Ed25519 library disagree on validity. We will publish the divergence — the
+   small-order class already splits mainstream libraries (noble default
+   accepts, node:crypto with OpenSSL 3.x spans accept-and-reject depending on
+   build; evidence: DOI 10.5281/zenodo.24618874, one-command replay).
+3. **False-positive.** Hand us a well-formed, ordinary key that our small-order
+   check wrongly rejects. We treat this as a verifier bug of the same severity
+   as a forgery.
+
+Why you can trust the setup: the check in our verifier is a property test
+(8P = identity on the Edwards curve), not an enumeration — there is no list to
+gather and replay. The vectors that split mainstream libraries reject with
+`reason: "small_order_pubkey"`, and the rejection is covered by regression
+tests in this repository. Submission: open an issue on this repo with your
+receipt/key and the verifier output. All findings verified offline against
+this repo's pinned `src/`.
+
 ## Canary note
 
 Each enrollment is assigned an ID that appears in the receipts returned to

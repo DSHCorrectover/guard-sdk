@@ -3,6 +3,7 @@
 // 缺一 = INVALID。mapping_version 不匹配 = 强制挂起（DEFER），静默漏放 0 的流程级保证。
 // 只读：零明文外传，只出哈希/摘要。不碰业务写路径。
 import { createHash, createPrivateKey, createPublicKey, sign as edSign, verify as edVerify } from "node:crypto";
+import { isSmallOrder } from "./edwards.mjs";
 
 const VERDICTS = new Set(["ALLOW","REPAIR","RECONCILE","HARD_BLOCK","HARD_BLOCK_OR_RECONCILE","DEFER"]);
 
@@ -78,6 +79,15 @@ export class ReceiptGate {
     if (!five || five.verdict === undefined || !five.mapping_version || !five.threshold?.theta || !five.threshold?.theta_policy || !("human_handoff" in five) || !("benchmark_ref" in five))
       return { valid: false, reason: "five_binding_incomplete" };
     const { signature, ...rest } = receipt;
+    // small-order public-key check (property test 8P==I): rejects forged keys
+    // that satisfy Ed25519 equation with order 1/2/4/8 — the divergence class
+    // that mainstream verifiers disagree on (DOI 10.5281/zenodo.24618874).
+    // Independent of the OpenSSL build: pure field arithmetic.
+    try {
+      const der = createPublicKey(pubkeyPem).export({ type: "spki", format: "der" });
+      if (isSmallOrder(der.subarray(der.length - 32)))
+        return { valid: false, reason: "small_order_pubkey" };
+    } catch { return { valid: false, reason: "pubkey_undecodable" }; }
     const ok = edVerify(null, Buffer.from(canonicalHash(rest), "hex"), createPublicKey(pubkeyPem), Buffer.from(signature.value, "base64"));
     if (!ok) return { valid: false, reason: "signature_mismatch" };
     if (expectedMappingVersion && five.mapping_version !== expectedMappingVersion)

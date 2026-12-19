@@ -1,6 +1,7 @@
 /* Guard SDK test: vector-locked decisions + end-to-end receipt signing. ALL must PASS. */
 import { readFileSync } from "node:fs";
 import { Guard } from "../src/index.mjs";
+import ReceiptGate from "../src/receipt.mjs";
 
 const vectors = JSON.parse(readFileSync(new URL("../vectors/rule-decisions.json", import.meta.url), "utf8"));
 const guard = new Guard();
@@ -59,6 +60,33 @@ t("receipt rejects (tampered body)", g2.valid === false);
 // 3) fail-closed sanity: unknown action is denied, not allowed
 const u = guard.evaluate("mcp.tool", "anything__dangerous");
 t("unknown mcp tool fail-closed DENY", u.decision === "DENY" && u.rule === "default-fail-closed");
+
+// --- small-order public-key adversarial regression ---
+// vectors: verifier-divergence-corpus DOI 10.5281/zenodo.24618874, manifest sha256 82d15c0a...
+const SOPK = JSON.parse(readFileSync(new URL('./small-order-pubkeys.json', import.meta.url), 'utf8'));
+{
+  let sopRej = 0;
+  for (const hexEnc of SOPK) {
+    const der = Buffer.concat([Buffer.from('302a300506032b6570032100', 'hex'), Buffer.from(hexEnc, 'hex')]);
+    const pem = '-----BEGIN PUBLIC KEY-----\n' + der.toString('base64').replace(/(.{64})/g, '$1\n') + '\n-----END PUBLIC KEY-----';
+    const receipt = { five_binding: { verdict: 'ALLOW', mapping_version: 'v1', threshold: { theta: '0.5', theta_policy: 'p1' }, human_handoff: false, benchmark_ref: 'b1' }, signature: { value: 'AA==' } };
+    const r = ReceiptGate.verify(receipt, pem);
+    if (r.valid === false && r.reason === 'small_order_pubkey') sopRej++;
+    else t('small-order reject ' + hexEnc.slice(0, 12) + '...', false);
+  }
+  t('small-order forged pubkeys rejected (' + sopRej + '/' + SOPK.length + ')', sopRej === SOPK.length);
+  // normal-key control
+  const { generateKeyPairSync } = await import('crypto');
+  let ctrl = 0;
+  for (let i = 0; i < 3; i++) {
+    const kp = generateKeyPairSync('ed25519');
+    const raw = kp.publicKey.export({ type: 'spki', format: 'der' });
+    const receipt = { five_binding: { verdict: 'ALLOW', mapping_version: 'v1', threshold: { theta: '0.5', theta_policy: 'p1' }, human_handoff: false, benchmark_ref: 'b1' }, signature: { value: 'AA==' } };
+    const r = ReceiptGate.verify(receipt, kp.publicKey.export({ type: 'spki', format: 'pem' }));
+    if (r.valid === false && r.reason === 'small_order_pubkey') ctrl++; // false positive would be a bug
+  }
+  t('normal pubkeys not flagged (' + (3 - ctrl) + '/3)', ctrl === 0);
+}
 
 console.log(`\n${pass} PASS / ${fail} FAIL`);
 process.exit(fail ? 1 : 0);
