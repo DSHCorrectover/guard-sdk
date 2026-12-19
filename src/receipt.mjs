@@ -7,9 +7,13 @@ import { createHash, createPrivateKey, createPublicKey, sign as edSign, verify a
 const VERDICTS = new Set(["ALLOW","REPAIR","RECONCILE","HARD_BLOCK","HARD_BLOCK_OR_RECONCILE","DEFER"]);
 
 export function canonicalHash(obj) {
-  // RFC8785 风格 canonical JSON → sha256
-  const canon = JSON.stringify(obj, Object.keys(flatten(obj)).sort());
-  return createHash("sha256").update(canon).digest("hex");
+  return createHash("sha256").update(canonicalJson(obj)).digest("hex");
+}
+function canonicalJson(o) {
+  if (o === null || typeof o !== "object") return JSON.stringify(o);
+  if (Array.isArray(o)) return "[" + o.map(canonicalJson).join(",") + "]";
+  const keys = Object.keys(o).sort();
+  return "{" + keys.map(k => JSON.stringify(k) + ":" + canonicalJson(o[k])).join(",") + "}";
 }
 function flatten(o, p = "") {
   const out = Array.isArray(o) ? {} : o && typeof o === "object" ? Object.fromEntries(Object.entries(o).flatMap(([k, v]) => Object.entries(flatten(v, p ? `${p}.${k}` : k)))) : {};
