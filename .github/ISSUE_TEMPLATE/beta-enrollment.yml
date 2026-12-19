@@ -1,0 +1,39 @@
+name: Beta enrollment
+description: Join the public beta of the receipt verification model
+labels: ["beta"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Public beta of the Correctover receipt model. What you get and what
+        you submit are described in [BETA.md](../blob/main/BETA.md). We review
+        enrollments in order and reply on the issue with your enrollment ID
+        and first batch. We do not ask for keys, credentials, or payment.
+  - type: input
+    id: usecase
+    attributes:
+      label: What agent actions do you want receipts for?
+      description: One or two sentences. Concrete scenarios (e.g. "payments executed by an agent on behalf of a user") are more useful than domains.
+    validations:
+      required: true
+  - type: dropdown
+    id: role
+    attributes:
+      label: Your role
+      options:
+        - Builder (deploying agents)
+        - Auditor / compliance
+        - Platform (hosting other people's agents)
+        - Researcher
+        - Other
+    validations:
+      required: true
+  - type: checkboxes
+    id: terms
+    attributes:
+      label: Terms
+      options:
+        - label: I understand receipts are independently verifiable outputs; the scoring pipeline itself is not part of the beta
+          required: true
+        - label: I will not submit secrets, keys, or personal data in scenarios
+          required: true
