@@ -31,3 +31,10 @@ npm i && node test/run.mjs   # 37 PASS / 0 FAIL expected
 ```
 
 MIT. Signed-off DCO.
+
+
+## Commercial: the admission gate, installed
+
+Security that **blocks and gets fixed** is what enterprises pay for; attestations alone are not. We run a fixed-fee 10-working-day pilot: the fail-closed admission gate (payments, permissions, deletions, deployments, data egress) installed into **your** gateway — self-hosted, signed receipts, human-review queue — plus an acceptance report + audit evidence pack (silent pass-through = 0, acceptance-tested).
+
+Contact for formal quote / scoping: **wangguigui@correctover.com**
