@@ -38,3 +38,6 @@ MIT. Signed-off DCO.
 Security that **blocks and gets fixed** is what enterprises pay for; attestations alone are not. We run a fixed-fee 10-working-day pilot: the fail-closed admission gate (payments, permissions, deletions, deployments, data egress) installed into **your** gateway — self-hosted, signed receipts, human-review queue — plus an acceptance report + audit evidence pack (silent pass-through = 0, acceptance-tested).
 
 Contact for formal quote / scoping: **wangguigui@correctover.com**
+
+## Community
+Reproducible verdicts, pilot inquiries, and the discussion floor live at **[correctover.com/community](https://correctover.com/community)** · GitHub Discussions: [correctover-scan](https://github.com/DSHCorrectover/correctover-scan/discussions/3)
